@@ -13,6 +13,7 @@ type StreakActivityRepository interface {
 	GetAll() ([]StreakActivity, error)
 	Update(c StreakActivity) error
 	Delete(id int) error
+	ArchiveStreak(c StreakActivity) error
 }
 
 type StreakActivityRepo struct {
@@ -158,4 +159,39 @@ func (r *StreakActivityRepo) Delete(id int) error {
 		return fmt.Errorf("Streak Activity %d not found", id)
 	}
 	return nil
+}
+
+func (r *StreakActivityRepo) ArchiveStreak(c StreakActivity) error {
+	var existing StreakActivity
+	err := r.db.QueryRow(
+		`SELECT id, name, streak_count, previous_date, freeze_count, longest_streak, is_active FROM streakactivity WHERE id=$1`,
+		c.ID).Scan(&existing.ID, &existing.Name, &existing.StreakCount, &existing.PreviousDate, &existing.FreezeCount, &existing.LongestStreak, &existing.Is_Active)
+
+	if err != nil {
+		if err == sql.ErrNoRows {
+			return fmt.Errorf("streak activity %d not found", c.ID)
+		}
+		return err
+	}
+
+	if !existing.Is_Active {
+		existing.Is_Active = true
+	} else {
+		existing.Is_Active = false
+	}
+
+	result, err := r.db.Exec(
+		`UPDATE streakactivity SET name=$1, streak_count=$2, previous_date=$3, freeze_count=$4, longest_streak=$5, is_active=$6 WHERE id=$7`,
+		existing.Name, existing.StreakCount, existing.PreviousDate, existing.FreezeCount, existing.LongestStreak, existing.Is_Active, existing.ID,
+	)
+	if err != nil {
+		return err
+	}
+	rows, _ := result.RowsAffected()
+	if rows == 0 {
+		return fmt.Errorf("streak activity %d not found", c.ID)
+	}
+
+	return nil
+
 }

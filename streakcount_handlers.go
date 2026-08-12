@@ -75,3 +75,18 @@ func (h *StreakActivityHandler) Delete(c *fiber.Ctx) error {
 	}
 	return c.SendStatus(fiber.StatusNoContent)
 }
+
+func (h *StreakActivityHandler) Archive(c *fiber.Ctx) error {
+	id, err := strconv.Atoi(c.Params("id"))
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "invalid id"})
+	}
+	var cat StreakActivity
+
+	cat.ID = id
+	if err := h.repo.ArchiveStreak(cat); err != nil {
+		fmt.Println("Error archiving Streak Activity:", err)
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": err.Error()})
+	}
+	return c.SendStatus(fiber.StatusOK)
+}

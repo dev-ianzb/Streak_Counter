@@ -29,6 +29,7 @@ func main() {
 	app.Get("/streakactivity/:id", i.GetByID)
 	app.Put("/streakactivity/:id", i.Update)
 	app.Delete("/streakactivity/:id", i.Delete)
+	app.Post("/streakactivity/:id/archive", i.Archive)
 
 	log.Fatal(app.Listen(":8080"))
 }

@@ -37,4 +37,5 @@ type StreakActivity struct {
 	PreviousDate  string `json:"previous_date"`
 	FreezeCount   int    `json:"freeze_count"`
 	LongestStreak int    `json:"longest_streak"`
+	Is_Active     bool   `json:"is_active"`
 }
