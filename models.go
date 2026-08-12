@@ -35,4 +35,5 @@ type StreakActivity struct {
 	Name         string `json:"name"`
 	StreakCount  int    `json:"streak_count"`
 	PreviousDate string `json:"previous_date"`
+	FreezeCount  int    `json:"freeze_count"`
 }

@@ -66,7 +66,7 @@ func (r *StreakActivityRepo) GetByID(id int) (StreakActivity, error) {
 }
 
 func (r *StreakActivityRepo) GetAll() ([]StreakActivity, error) {
-	rows, err := r.db.Query(`SELECT id, name, streak_count, previous_date FROM streakactivity ORDER BY id`)
+	rows, err := r.db.Query(`SELECT id, name, streak_count, previous_date, freeze_count FROM streakactivity ORDER BY id`)
 	if err != nil {
 		fmt.Println("Error querying streakactivity:", err)
 		return nil, err
@@ -76,7 +76,7 @@ func (r *StreakActivityRepo) GetAll() ([]StreakActivity, error) {
 	var streakActivities []StreakActivity
 	for rows.Next() {
 		var c StreakActivity
-		if err := rows.Scan(&c.ID, &c.Name, &c.StreakCount, &c.PreviousDate); err != nil {
+		if err := rows.Scan(&c.ID, &c.Name, &c.StreakCount, &c.PreviousDate, &c.FreezeCount); err != nil {
 			fmt.Println("Error scanning streakactivity row:", err)
 			return nil, err
 		}
@@ -90,9 +90,9 @@ func (r *StreakActivityRepo) Update(c StreakActivity) error {
 
 	var existing StreakActivity
 	err := r.db.QueryRow(
-		`SELECT id, name, streak_count, previous_date FROM streakactivity WHERE id=$1`,
+		`SELECT id, name, streak_count, previous_date, freeze_count FROM streakactivity WHERE id=$1`,
 		c.ID,
-	).Scan(&existing.ID, &existing.Name, &existing.StreakCount, &existing.PreviousDate)
+	).Scan(&existing.ID, &existing.Name, &existing.StreakCount, &existing.PreviousDate, &existing.FreezeCount)
 	if err != nil {
 		if err == sql.ErrNoRows {
 			return fmt.Errorf("streak activity %d not found", c.ID)
@@ -110,18 +110,26 @@ func (r *StreakActivityRepo) Update(c StreakActivity) error {
 	lastDate := toDateOnly(lastDateParsed, loc)
 
 	var newStreak int
+	var freezeCount int
 	switch {
 	case lastDate.Equal(today):
 		newStreak = existing.StreakCount
+		freezeCount = existing.FreezeCount
 	case isYesterday(lastDateParsed, time.Now(), loc):
 		newStreak = existing.StreakCount + 1
 	default:
-		newStreak = 0
+		if existing.FreezeCount > 0 {
+			freezeCount = existing.FreezeCount - 1
+			newStreak = existing.StreakCount
+		} else {
+			freezeCount = 2
+			newStreak = 0
+		}
 	}
 
 	result, err := r.db.Exec(
-		`UPDATE streakactivity SET name=$1, streak_count=$2, previous_date=$3 WHERE id=$4`,
-		c.Name, newStreak, today.Format("2006-01-02"), c.ID,
+		`UPDATE streakactivity SET name=$1, streak_count=$2, previous_date=$3, freeze_count=$4 WHERE id=$5`,
+		c.Name, newStreak, today.Format("2006-01-02"), freezeCount, c.ID,
 	)
 	if err != nil {
 		return err
