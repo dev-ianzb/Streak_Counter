@@ -31,9 +31,10 @@ type Product struct {
 }
 
 type StreakActivity struct {
-	ID           int    `json:"id"`
-	Name         string `json:"name"`
-	StreakCount  int    `json:"streak_count"`
-	PreviousDate string `json:"previous_date"`
-	FreezeCount  int    `json:"freeze_count"`
+	ID            int    `json:"id"`
+	Name          string `json:"name"`
+	StreakCount   int    `json:"streak_count"`
+	PreviousDate  string `json:"previous_date"`
+	FreezeCount   int    `json:"freeze_count"`
+	LongestStreak int    `json:"longest_streak"`
 }
